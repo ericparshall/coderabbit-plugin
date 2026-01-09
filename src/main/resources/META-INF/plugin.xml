@@ -1,0 +1,172 @@
+<!--
+  Plugin descriptor for Code Rabbit for JetBrains.
+
+  AI Agent Instructions:
+  - This file registers all plugin components: services, actions, tool windows, settings
+  - Dependencies must be declared for Git4Idea (bundled plugin) and platform modules
+  - Actions are organized into a CodeRabbit submenu under Tools
+  - Services are split between application-level (singleton) and project-level
+
+  Key extension points used:
+  - applicationService: Global services (CLI management, auth)
+  - projectService: Per-project services (review state, git info)
+  - applicationConfigurable: Settings UI panel
+  - toolWindow: Results display window
+  - notificationGroup: User notifications
+  - postStartupActivity: CLI status check on IDE startup
+-->
+<idea-plugin>
+    <!-- Plugin identification -->
+    <id>com.coderabbit.jetbrains</id>
+    <name>Code Rabbit for JetBrains</name>
+    <vendor email="support@coderabbit.ai" url="https://coderabbit.ai">CodeRabbit</vendor>
+
+    <!-- Platform dependencies -->
+    <!-- com.intellij.modules.platform: Required for all JetBrains IDEs -->
+    <!-- Git4Idea: Required for Git repository detection and branch information -->
+    <depends>com.intellij.modules.platform</depends>
+    <depends>Git4Idea</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <!--
+          ==================== APPLICATION SERVICES ====================
+          These services are singletons across the entire IDE instance.
+          Used for: CLI management, authentication state, global settings.
+        -->
+        <applicationService
+            serviceImplementation="com.coderabbit.jetbrains.services.CodeRabbitApplicationService"/>
+        <applicationService
+            serviceImplementation="com.coderabbit.jetbrains.services.AuthService"/>
+        <applicationService
+            serviceImplementation="com.coderabbit.jetbrains.cli.CliManager"/>
+        <applicationService
+            serviceImplementation="com.coderabbit.jetbrains.settings.CodeRabbitSettingsState"/>
+
+        <!--
+          ==================== PROJECT SERVICES ====================
+          These services have one instance per open project.
+          Used for: Review state, project-specific Git info.
+        -->
+        <projectService
+            serviceImplementation="com.coderabbit.jetbrains.services.CodeRabbitProjectService"/>
+
+        <!--
+          ==================== SETTINGS ====================
+          Settings panel accessible via Settings/Preferences > Tools > CodeRabbit
+        -->
+        <applicationConfigurable
+            parentId="tools"
+            instance="com.coderabbit.jetbrains.settings.CodeRabbitSettingsConfigurable"
+            id="com.coderabbit.jetbrains.settings"
+            displayName="CodeRabbit"/>
+
+        <!--
+          ==================== TOOL WINDOW ====================
+          Bottom panel for displaying review results.
+          Anchor: bottom (alongside Terminal, Problems, etc.)
+        -->
+        <toolWindow
+            id="CodeRabbit"
+            anchor="bottom"
+            icon="/icons/toolwindow.svg"
+            factoryClass="com.coderabbit.jetbrains.toolwindow.CodeRabbitToolWindowFactory"/>
+
+        <!--
+          ==================== NOTIFICATIONS ====================
+          Notification group for balloon notifications (review complete, errors, etc.)
+        -->
+        <notificationGroup
+            id="CodeRabbit Notifications"
+            displayType="BALLOON"/>
+
+        <!--
+          ==================== STARTUP ACTIVITY ====================
+          Checks CLI installation status when IDE starts.
+          Shows notification if CLI needs to be installed or updated.
+        -->
+        <postStartupActivity
+            implementation="com.coderabbit.jetbrains.startup.CliCheckStartupActivity"/>
+    </extensions>
+
+    <!--
+      ==================== ACTIONS ====================
+      Menu actions for triggering reviews, authentication, and settings.
+
+      Action IDs follow pattern: CodeRabbit.<ActionName>
+      Keyboard shortcuts: Ctrl+Alt+R (review), Ctrl+Alt+U (uncommitted)
+    -->
+    <actions>
+        <!-- Main CodeRabbit menu group in Tools menu -->
+        <group
+            id="CodeRabbit.ToolsMenu"
+            text="CodeRabbit"
+            description="CodeRabbit AI code review actions"
+            popup="true"
+            icon="/icons/coderabbit.svg">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+
+            <!-- Review Actions -->
+            <action
+                id="CodeRabbit.ReviewBranchDiff"
+                class="com.coderabbit.jetbrains.actions.ReviewBranchDiffAction"
+                text="Review Branch Changes"
+                description="Review all changes between current branch and base branch"
+                icon="/icons/review.svg">
+                <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt R"/>
+            </action>
+
+            <action
+                id="CodeRabbit.ReviewUncommitted"
+                class="com.coderabbit.jetbrains.actions.ReviewUncommittedAction"
+                text="Review Uncommitted Changes"
+                description="Review staged and unstaged changes"
+                icon="/icons/review.svg">
+                <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt U"/>
+            </action>
+
+            <separator/>
+
+            <!-- Authentication Actions -->
+            <action
+                id="CodeRabbit.Login"
+                class="com.coderabbit.jetbrains.actions.AuthLoginAction"
+                text="Login"
+                description="Login to CodeRabbit to enable AI code reviews"/>
+
+            <action
+                id="CodeRabbit.Logout"
+                class="com.coderabbit.jetbrains.actions.AuthLogoutAction"
+                text="Logout"
+                description="Logout from CodeRabbit"/>
+
+            <separator/>
+
+            <!-- Settings Action -->
+            <action
+                id="CodeRabbit.Settings"
+                class="com.coderabbit.jetbrains.actions.OpenSettingsAction"
+                text="Settings..."
+                description="Open CodeRabbit settings"/>
+        </group>
+
+        <!-- VCS Menu Integration -->
+        <action
+            id="CodeRabbit.ReviewFromVcs"
+            class="com.coderabbit.jetbrains.actions.ReviewBranchDiffAction"
+            text="Review with CodeRabbit"
+            description="Review changes with CodeRabbit AI"
+            icon="/icons/coderabbit.svg">
+            <add-to-group group-id="Vcs.MainMenu" anchor="last"/>
+        </action>
+
+        <!-- Git Menu Integration (inside VCS > Git) -->
+        <action
+            id="CodeRabbit.ReviewFromGit"
+            class="com.coderabbit.jetbrains.actions.ReviewBranchDiffAction"
+            text="Review with CodeRabbit"
+            description="Review changes with CodeRabbit AI"
+            icon="/icons/coderabbit.svg">
+            <add-to-group group-id="Git.MainMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>
