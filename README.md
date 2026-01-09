@@ -186,7 +186,7 @@ src/main/kotlin/com/coderabbit/jetbrains/
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[MIT License](LICENSE)
 
 ## Support
 
@@ -194,6 +194,3 @@ src/main/kotlin/com/coderabbit/jetbrains/
 - **Issues**: [GitHub Issues](https://github.com/ericparshall/coderabbit-plugin/issues)
 - **Website**: [coderabbit.ai](https://coderabbit.ai)
 
----
-
-Made with ❤️ by [CodeRabbit](https://coderabbit.ai)
